@@ -1,0 +1,103 @@
+/* 强制覆盖千牛按原始弹窗尺寸计算的坐标，窄屏时只滚动中间内容。 */
+.audit-remark-dialog.qn-expanded {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  width: min(680px, 96vw) !important;
+  height: fit-content !important;
+  max-height: 94vh !important;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.qn-expanded .next-dialog-body {
+  overflow: auto;
+  min-height: 0;
+  max-height: none !important;
+}
+.qn-expanded .next-dialog-body > div:has(textarea) {
+  width: 100% !important;
+  height: auto !important;
+}
+/* 原生单选框仍负责千牛的数据绑定，避免出现两套互相冲突的选中状态。 */
+.qn-expanded .next-select-single {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.qn-expanded .next-input-textarea {
+  height: 92px !important;
+}
+.qn-reasons {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #344158;
+  line-height: 1.5;
+  text-align: left;
+}
+.qn-reasons > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: #53637b;
+  margin-bottom: 10px;
+}
+.qn-reasons button {
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  color: #1959cc;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.qn-reasons button:disabled {
+  color: #788599;
+  cursor: default;
+}
+.qn-reasons .qn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 6px 8px;
+}
+.qn-reasons label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 10px;
+  box-sizing: border-box;
+  border: 1px solid #dce2eb;
+  border-radius: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.qn-reasons label:hover,
+.qn-reasons label:focus-within {
+  border-color: #437fed;
+}
+.qn-reasons label:has(:checked) {
+  background: #eff5ff;
+  color: #134da6;
+  border-color: #77a5fa;
+}
+.qn-reasons input[type='checkbox'] {
+  appearance: auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: none;
+  accent-color: #2362d2;
+}
+.qn-reasons small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qn-reasons [role='status']:not(:empty) {
+  margin-top: 8px;
+  font-weight: 500;
+}

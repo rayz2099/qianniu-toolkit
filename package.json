@@ -1,0 +1,11 @@
+{
+  "name": "qianniu-toolkit",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "test": "node check.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
