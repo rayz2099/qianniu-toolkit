@@ -1,5 +1,23 @@
+/* 启用多选时，在扩展完成接管或明确忽略前用不继承的 opacity 隐藏整个弹窗，避免触发子节点 transition: all 导致输入框和按钮延迟出现。 */
+html.qn-review-enabled .audit-remark-dialog[role='alertdialog'][aria-hidden='false']:has(.next-select-single):not([data-qn-state='expanded']):not([data-qn-state='ignored']) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* 关闭时弹窗已不可交互，直接隐藏并压缩退场动画时长至 1ms 以便 Fusion Next 触发 animationend 正常卸载。 */
+html.qn-review-enabled .audit-remark-dialog[aria-hidden='true'] {
+  visibility: hidden !important;
+  animation-duration: 1ms !important;
+  transition-duration: 0s !important;
+}
+/* 探测或同步主理由时隐藏原生下拉浮层，避免菜单展开与退场动画闪现。 */
+html.qn-probing .next-select-single-menu,
+html.qn-review-enabled [data-qn-suppress-menu='1'] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 /* 强制覆盖千牛按原始弹窗尺寸计算的坐标，窄屏时只滚动中间内容。 */
-.audit-remark-dialog.qn-expanded {
+.audit-remark-dialog[data-qn-state='expanded'] {
   position: fixed !important;
   inset: 0 !important;
   margin: auto !important;
@@ -9,24 +27,33 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  /* 压缩入场/退场动画时长至 1ms 并禁止位移，消除跳变的同时保证 Fusion Next 收到 animationend 正常卸载弹窗。 */
+  animation-duration: 1ms !important;
+  transition-duration: 0s !important;
+  transform: none !important;
 }
-.qn-expanded .next-dialog-body {
+[data-qn-state='expanded'] .next-dialog-body {
   overflow: auto;
   min-height: 0;
   max-height: none !important;
 }
-.qn-expanded .next-dialog-body > div:has(textarea) {
+[data-qn-state='expanded'] .next-dialog-body > div:has(textarea) {
   width: 100% !important;
   height: auto !important;
 }
 /* 原生单选框仍负责千牛的数据绑定，避免出现两套互相冲突的选中状态。 */
-.qn-expanded .next-select-single {
+[data-qn-state='expanded'] .next-select-single {
   position: absolute;
+  opacity: 0 !important;
   visibility: hidden;
   pointer-events: none;
+  /* 禁用 Fusion Next 自带的 transition: all 0.1s，避免 visibility: visible -> hidden 过渡期间原生下拉框残留 100ms 闪现。 */
+  transition: none !important;
 }
-.qn-expanded .next-input-textarea {
+[data-qn-state='expanded'] .next-input-textarea {
   height: 92px !important;
+  /* 禁用 transition: all 0.1s，避免弹窗展开时审批意见框从 300px 渐变拉伸造成组件移动感。 */
+  transition: none !important;
 }
 .qn-reasons {
   margin-bottom: 12px;

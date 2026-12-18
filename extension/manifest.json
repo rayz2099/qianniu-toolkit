@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "千牛工作台助手",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "按需启用千牛工作台增强功能，支持服务登记驳回理由多选。",
   "permissions": ["storage"],
   "action": {

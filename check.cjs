@@ -7,6 +7,12 @@ const url = `${origin}/smart/app/index.html/smart-app-worktable/instanceId/test`
 
 // 保留千牛单选菜单挂在 body、清除按钮、原生事件和审批弹窗的生命周期。
 function openReview({ title = '拒绝理由', initial = '', reasons, note = '' }) {
+  if (!document.getElementById('next-mock')) {
+    const style = document.createElement('style')
+    style.id = 'next-mock'
+    style.textContent = '.next-select-single, .next-input-textarea, .next-dialog-footer { transition: all 0.1s; }'
+    document.head.append(style)
+  }
   document.body.replaceChildren()
   const dialog = document.createElement('div')
   dialog.className = 'next-dialog audit-remark-dialog'
@@ -26,6 +32,7 @@ function openReview({ title = '拒绝理由', initial = '', reasons, note = '' }
   field.oninput = () => (dialog.dataset.opinion = field.value)
   dialog.querySelector('button').onclick = () => (window.submitted = true)
   const popup = document.createElement('div')
+  window.__qnMenu = popup
   popup.className = 'next-select-single-menu'
   popup.setAttribute('aria-hidden', 'false')
   popup.innerHTML = '<ul role="listbox"></ul>'
@@ -114,7 +121,7 @@ async function verify(context) {
   await toggle(2)
   await flag.uncheck()
   await boxes.first().waitFor({ state: 'detached' })
-  assert.equal(await primary.isVisible(), true)
+  await primary.waitFor()
   assert.equal(await primary.textContent(), reasons[1])
   assert.equal(await field.inputValue(), `手写\n${reasons[2]}`)
   await page.evaluate(openReview, { reasons })
@@ -143,9 +150,92 @@ async function verify(context) {
   assert.equal(await primary.textContent(), '测试理由 11')
   await page.evaluate(openReview, { reasons, title: '审批通过' })
   assert.equal(await boxes.count(), 0)
+  assert.equal(await dialog.evaluate((node) => node.dataset.qnState), 'ignored')
+  assert.equal(await dialog.isVisible(), true)
+  // 验证防闪烁样式：展开态压缩动画并禁用位移，React 重写 className 后状态与布局仍保留，菜单抑制态保持不可见。
+  await page.evaluate(openReview, { reasons })
+  await boxes.first().waitFor()
+  const expandedStyle = await dialog.evaluate((node) => {
+    const style = getComputedStyle(node)
+    const selectStyle = getComputedStyle(node.querySelector('.next-select-single'))
+    const textareaStyle = getComputedStyle(node.querySelector('.next-input-textarea'))
+    const fieldStyle = getComputedStyle(node.querySelector('textarea'))
+    const footerStyle = getComputedStyle(node.querySelector('.next-dialog-footer'))
+    return {
+      animationDuration: style.animationDuration,
+      transitionDuration: style.transitionDuration,
+      transform: style.transform,
+      textareaTransition: textareaStyle.transitionDuration,
+      selectTransition: selectStyle.transitionDuration,
+      selectOpacity: selectStyle.opacity,
+      selectVisibility: selectStyle.visibility,
+      fieldVisibility: fieldStyle.visibility,
+      footerVisibility: footerStyle.visibility,
+    }
+  })
+  assert.deepEqual(expandedStyle, {
+    animationDuration: '0.001s',
+    transitionDuration: '0s',
+    transform: 'none',
+    textareaTransition: '0s',
+    selectTransition: '0s',
+    selectOpacity: '0',
+    selectVisibility: 'hidden',
+    fieldVisibility: 'visible',
+    footerVisibility: 'visible',
+  })
+  const rewriteDialogState = await dialog.evaluate((node) => {
+    node.className = 'next-dialog next-closeable next-overlay-inner fadeOutUp audit-remark-dialog'
+    const select = node.querySelector('.next-select-single')
+    return {
+      state: node.dataset.qnState,
+      position: getComputedStyle(node).position,
+      selectVisibility: getComputedStyle(select).visibility,
+    }
+  })
+  assert.deepEqual(rewriteDialogState, {
+    state: 'expanded',
+    position: 'fixed',
+    selectVisibility: 'hidden',
+  })
+  const menuState = await page.evaluate(() => {
+    const menu = window.__qnMenu
+    document.body.append(menu)
+    menu.className = 'next-select-single-menu expandOutUp'
+    const style = getComputedStyle(menu)
+    const result = {
+      suppressed: menu.dataset.qnSuppressMenu,
+      opacity: style.opacity,
+      visibility: style.visibility,
+    }
+    menu.remove()
+    return result
+  })
+  assert.deepEqual(menuState, { suppressed: '1', opacity: '0', visibility: 'hidden' })
+  await page.evaluate(() => document.querySelector('[role=alertdialog]').setAttribute('aria-hidden', 'true'))
+  assert.equal(
+    await dialog.evaluate((node) => getComputedStyle(node).visibility),
+    'hidden'
+  )
+  await page.evaluate(openReview, { reasons: [] })
+  assert.equal(await dialog.isVisible(), true)
+  const alert = page.locator('[role="alert"]')
+  assert.equal(await alert.isVisible(), true)
+  assert.match(await alert.textContent(), /没有可用的拒绝理由/)
+  await page.evaluate(openReview, { reasons, initial: reasons[0] })
+  await boxes.first().waitFor()
+  await page.evaluate(() => document.body.append(window.__qnMenu))
+  await flag.uncheck()
+  await boxes.first().waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('qn-review-enabled')), false)
+  assert.equal(await page.evaluate(() => window.__qnMenu.dataset.qnSuppressMenu), undefined)
+  assert.equal(await dialog.evaluate((node) => node.dataset.qnState), undefined)
+  await page.evaluate(() => window.__qnMenu.remove())
+  await page.locator('.next-select-single').click()
+  assert.equal(await page.locator('.next-select-single-menu').isVisible(), true)
   assert.equal(await page.evaluate(() => Boolean(window.submitted)), false)
   assert.deepEqual(errors, [])
-  console.log('PASS 扩展加载、主理由补位、备注编辑与撤销、重开、字数限制、窄屏、通过弹窗隔离、无提交')
+  console.log('PASS 扩展加载、主理由补位、备注编辑与撤销、重开、字数限制、窄屏、通过弹窗隔离、防闪烁、无提交')
 }
 
 async function run() {
