@@ -1,7 +1,13 @@
 /// <reference path="./features.js" />
 /// <reference path="./review.js" />
+/// <reference path="./links.js" />
+/// <reference path="./export.js" />
 // 关闭功能时释放对应的监听器和界面，不影响其他正在使用的功能。
-const starters = { reviewMultiSelect: startReview }
+const starters = {
+  reviewMultiSelect: startReview,
+  tableLinkExtract: startTableLinks,
+  exportDefaultColumns: startExportDefaults,
+}
 const running = new Map()
 
 watchFlags((key, enabled) => {

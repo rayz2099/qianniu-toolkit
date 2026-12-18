@@ -1,4 +1,6 @@
 // 千牛使用同一页面连续审核多条登记，每个弹窗独立保存选择和手写意见的边界。
+const REASON_SEP = '；'
+
 function startReview() {
   const target = '.audit-remark-dialog[role="alertdialog"][aria-hidden="false"]'
   const menus = '.next-select-single-menu[aria-hidden="false"] > [role="listbox"]'
@@ -58,23 +60,24 @@ function startReview() {
     if (current(select) !== reason) throw new Error('主理由同步失败，请取消后重开')
   }
 
-  // 仅移除本次取消或升为主理由的完整行。手改、删除过的备注不能在下次操作时被重写。
+  // 千牛前端展示驳回结果时会把主理由和审批意见直接拼接，因此用中文分号分隔并保留首位空串，
+  // 这样空备注追加附加理由时会生成「；理由2」，避免与主理由粘连；全部取消时自动还原为空串。
+  // 仅移除本次取消或升为主理由的完整片段，手改、删除过的备注不能在下次操作时被重写。
   function compose(value, owned, previous, extras) {
-    const lines = value.split('\n')
+    const parts = value.split(REASON_SEP)
     const added = new Set()
     for (const reason of owned) {
-      const index = lines.indexOf(reason)
-      if (index < 0 || index !== lines.lastIndexOf(reason)) continue
+      const index = parts.indexOf(reason)
+      if (index < 0 || index !== parts.lastIndexOf(reason)) continue
       if (extras.includes(reason)) added.add(reason)
-      else lines.splice(index, 1)
+      else parts.splice(index, 1)
     }
     for (const reason of extras) {
-      if (previous.includes(reason) || lines.includes(reason)) continue
-      if (lines.length === 1 && lines[0] === '') lines.pop()
-      lines.push(reason)
+      if (previous.includes(reason) || parts.includes(reason)) continue
+      parts.push(reason)
       added.add(reason)
     }
-    return { text: lines.join('\n'), added }
+    return { text: parts.join(REASON_SEP), added }
   }
 
   function element(tag, text) {
@@ -152,7 +155,7 @@ function startReview() {
       controls.set(reason, { input, badge })
     }
     copy.addEventListener('click', async () => {
-      const text = selected.join('\n')
+      const text = selected.join(REASON_SEP)
       try {
         await navigator.clipboard.writeText(text)
         status.textContent = '已复制所选理由'

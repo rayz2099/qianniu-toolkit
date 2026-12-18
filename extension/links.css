@@ -1,0 +1,18 @@
+/* 仅在视觉层隐藏原生内容，不修改 DOM 节点文本，避免影响表格导出与 React 视图同步。 */
+[data-qn-links='1'] {
+  font-size: 0 !important;
+  line-height: 0 !important;
+  color: transparent !important;
+}
+
+[data-qn-links='1'] > :not(.qn-links-host) {
+  display: none !important;
+}
+
+.qn-links-host {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}

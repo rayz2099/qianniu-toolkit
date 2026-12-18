@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "千牛工作台助手",
-  "version": "0.0.2",
-  "description": "按需启用千牛工作台增强功能，支持服务登记驳回理由多选。",
+  "version": "0.0.3",
+  "description": "按需启用千牛工作台增强功能，支持服务登记驳回理由多选、表格链接精简与导出默认勾选。",
   "permissions": ["storage"],
   "action": {
     "default_title": "千牛工作台助手",
@@ -12,8 +12,8 @@
     {
       "matches": ["https://ability.taobao.com/smart/app/index.html*"],
       "all_frames": true,
-      "css": ["review.css"],
-      "js": ["features.js", "review.js", "content.js"]
+      "css": ["review.css", "links.css"],
+      "js": ["features.js", "review.js", "links.js", "export.js", "content.js"]
     }
   ]
 }
